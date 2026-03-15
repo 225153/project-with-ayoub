@@ -1,0 +1,14 @@
+# PlatformIO
+.pio/
+.vscode/
+
+# Build artifacts
+*.elf
+*.bin
+*.hex
+*.uf2
+*.o
+
+# OS generated files
+.DS_Store
+*.swp
