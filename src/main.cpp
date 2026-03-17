@@ -83,6 +83,7 @@ void setup() {
 
     initMPU();
     calibrateIMU();
+    initBMP280();
 
     // Seed Kalman with first real angle reading
     // so it does not snap from 0 to real angle on first loop
@@ -156,15 +157,15 @@ void loop() {
     shared_pitch = pitchAngle;
     shared_yaw   = GyroZ;
 
-    // ---- 8. SERIAL OUTPUT FOR TESTING ----
-    // Open Serial Monitor at 115200 baud to see this.
-    // Remove or comment out later to save CPU time.
-    Serial.print("Roll:");    Serial.print(rollAngle,  2);
-    Serial.print("\tPitch:"); Serial.print(pitchAngle, 2);
-    Serial.print("\tYawRate:"); Serial.println(GyroZ,  2);
-
-
-    
+    // ---- 8. SERIAL TELEMETRY (RESTORED) ----
+    // Slow down printing to 10Hz to avoid flooding the Serial Buffer
+    static uint32_t lastPrint = 0;
+    if (millis() - lastPrint > 100) { 
+        Serial.print("ROLL: ");  Serial.print(rollAngle, 2);
+        Serial.print("  PITCH: "); Serial.print(pitchAngle, 2);
+        Serial.print("  YAW_RATE: "); Serial.println(GyroZ, 2);
+        lastPrint = millis();
+    }
 }
 
 // ============================================================
@@ -273,26 +274,22 @@ void readMPU(int16_t &ax, int16_t &ay, int16_t &az,
 
 // ============================================================
 // CORE 1 SETUP
-// Runs once on the second core at startup.
-// Initializes the LCD display on I2C1 (GP6/GP7).
-// The 3 second delay lets Core 0 finish its setup first
-// so Serial is ready before we print anything from Core 1.
 // ============================================================
 void setup1() {
-    delay(10000);
+    delay(12000);  // Wait for Core 0 (IMU/BMP init & calibration) to finish
 
     initDisplay();
 }
 
 // ============================================================
 // CORE 1 LOOP
-// Runs forever on the second core.
-// Displays Hello World at 2Hz (every 500ms) for testing.
-// Core 0 IMU loop at 250Hz is completely unaffected.
-// Once Hello World is confirmed working, replace
-// displayHelloWorld() with the full flight data display.
+// Runs forever on the second core. Updates display at 5Hz.
 // ============================================================
 void loop1() {
-    displayHelloWorld();
-    delay(500);        
+    float temp, altitude, pressure;
+    readBMP280(temp, altitude, pressure);
+
+    updateDisplay(altitude, pressure);
+
+    delay(200);  // 5Hz refresh rate for UI    
 }
